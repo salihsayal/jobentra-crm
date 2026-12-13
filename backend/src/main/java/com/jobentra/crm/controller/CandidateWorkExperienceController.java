@@ -37,6 +37,9 @@ public class CandidateWorkExperienceController {
         try {
             CandidateWorkExperience entry = new CandidateWorkExperience();
             entry.setJobTitle(request.getJobTitle());
+            if (request.getType() != null && !request.getType().isBlank()) {
+                entry.setEntryType(normalizeType(request.getType()));
+            }
             entry.setCompany(request.getCompany());
             entry.setStartDate(request.getStartDate());
             entry.setEndDate(request.getEndDate());
@@ -54,6 +57,9 @@ public class CandidateWorkExperienceController {
         try {
             CandidateWorkExperience updated = new CandidateWorkExperience();
             updated.setJobTitle(request.getJobTitle());
+            if (request.getType() != null && !request.getType().isBlank()) {
+                updated.setEntryType(normalizeType(request.getType()));
+            }
             updated.setCompany(request.getCompany());
             updated.setStartDate(request.getStartDate());
             updated.setEndDate(request.getEndDate());
@@ -72,5 +78,13 @@ public class CandidateWorkExperienceController {
         } catch (RuntimeException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
+    }
+
+    private String normalizeType(String type) {
+        String upper = type.trim().toUpperCase();
+        return switch (upper) {
+            case "WORK", "EDUCATION", "OTHER" -> upper;
+            default -> "WORK";
+        };
     }
 }

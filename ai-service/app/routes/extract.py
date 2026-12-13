@@ -40,9 +40,9 @@ async def extract_cv(
         raise HTTPException(status_code=502, detail=str(e))
 
     logger.info(
-        "CV extracted for candidate %s from %s: %d skills, %d work experience entries",
+        "CV extracted for candidate %s from %s: %d skills, %d history entries",
         candidate_id or "unknown", original_filename,
-        len(result.skills), len(result.workExperience),
+        len(result.skills), len(result.history),
     )
 
     return result

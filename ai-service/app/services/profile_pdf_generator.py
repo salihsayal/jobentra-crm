@@ -221,9 +221,17 @@ def build_profile_pdf(data: ProfilePdfData) -> bytes:
         story.append(Paragraph("FÄHIGKEITEN", SECTION_STYLE))
         story.append(_build_skills_pills(data.skills))
 
-    if data.workExperience:
-        story.append(Paragraph("ARBEITSERFAHRUNG", SECTION_STYLE))
-        story.extend(_build_work_experience_cards(data.workExperience))
+    history = data.workExperience or []
+    history_sections = [
+        ("ARBEITSERFAHRUNG", "work"),
+        ("AUSBILDUNG & STUDIUM", "education"),
+        ("WEITERE STATIONEN", "other"),
+    ]
+    for title, entry_type in history_sections:
+        entries = [e for e in history if (e.type or "work").lower() == entry_type]
+        if entries:
+            story.append(Paragraph(title, SECTION_STYLE))
+            story.extend(_build_work_experience_cards(entries))
 
     if data.certificates:
         story.append(Paragraph("ZERTIFIKATE", SECTION_STYLE))

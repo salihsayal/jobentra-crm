@@ -12,6 +12,7 @@ class MemberData(BaseModel):
 
 
 class WorkExperienceItem(BaseModel):
+    type: str = "work"
     jobTitle: str = ""
     company: str = ""
     startDate: str = ""
@@ -21,6 +22,7 @@ class WorkExperienceItem(BaseModel):
 
 class ExtractionResult(BaseModel):
     skills: list[str] = Field(default_factory=list)
+    history: list[WorkExperienceItem] = Field(default_factory=list)
     workExperience: list[WorkExperienceItem] = Field(default_factory=list)
 
 

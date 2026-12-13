@@ -18,6 +18,9 @@ public class CandidateWorkExperience {
     @Column(name = "job_title", nullable = false)
     private String jobTitle;
 
+    @Column(name = "entry_type")
+    private String entryType;
+
     private String company;
 
     @Column(name = "start_date")
@@ -56,6 +59,9 @@ public class CandidateWorkExperience {
 
     public String getJobTitle() { return jobTitle; }
     public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
+
+    public String getEntryType() { return entryType == null || entryType.isBlank() ? "WORK" : entryType; }
+    public void setEntryType(String entryType) { this.entryType = entryType; }
 
     public String getCompany() { return company; }
     public void setCompany(String company) { this.company = company; }

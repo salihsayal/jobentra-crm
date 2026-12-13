@@ -34,6 +34,7 @@ public class CandidateWorkExperienceService {
     public CandidateWorkExperience updateWorkExperience(UUID candidateId, UUID entryId, CandidateWorkExperience updated) {
         CandidateWorkExperience existing = findOwned(candidateId, entryId);
         existing.setJobTitle(updated.getJobTitle());
+        existing.setEntryType(updated.getEntryType());
         existing.setCompany(updated.getCompany());
         existing.setStartDate(updated.getStartDate());
         existing.setEndDate(updated.getEndDate());

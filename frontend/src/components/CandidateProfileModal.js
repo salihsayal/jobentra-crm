@@ -60,6 +60,7 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
         job,
         skills,
         workExperience: workExperiences.map(we => ({
+          type: (we.entryType || 'WORK').toLowerCase(),
           jobTitle: we.jobTitle || '',
           company: anonymizeCompany(we.company),
           startDate: we.startDate || '',
@@ -159,36 +160,48 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
               )}
 
               {workExperiences.length > 0 && (
-                <section className="px-8 pt-6">
-                  <SectionTitle>Arbeitserfahrung</SectionTitle>
-                  <div className="flex flex-col gap-3">
-                    {workExperiences.map((we, i) => (
-                      <div
-                        key={we.id || i}
-                        className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 print:break-inside-avoid"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-semibold text-[#0E2A47]">
-                            {we.jobTitle || '-'}
-                          </span>
-                          <span className="whitespace-nowrap text-xs text-gray-500">
-                            {we.startDate || '?'} – {we.endDate || 'heute'}
-                          </span>
+                <>
+                  {[
+                    { title: 'Arbeitserfahrung', key: 'WORK' },
+                    { title: 'Ausbildung & Studium', key: 'EDUCATION' },
+                    { title: 'Weitere Stationen', key: 'OTHER' },
+                  ].map(({ title, key }) => {
+                    const group = workExperiences.filter(we => (we.entryType || 'WORK') === key);
+                    if (group.length === 0) return null;
+                    return (
+                      <section key={key} className="px-8 pt-6">
+                        <SectionTitle>{title}</SectionTitle>
+                        <div className="flex flex-col gap-3">
+                          {group.map((we, i) => (
+                            <div
+                              key={we.id || i}
+                              className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 print:break-inside-avoid"
+                            >
+                              <div className="flex items-center justify-between gap-3">
+                                <span className="font-semibold text-[#0E2A47]">
+                                  {we.jobTitle || '-'}
+                                </span>
+                                <span className="whitespace-nowrap text-xs text-gray-500">
+                                  {we.startDate || '?'} – {we.endDate || 'heute'}
+                                </span>
+                              </div>
+                              {we.company && (
+                                <div className="mt-0.5 text-sm text-gray-500">
+                                  {anonymizeCompany(we.company)}
+                                </div>
+                              )}
+                              {we.description && (
+                                <p className="mt-2 text-sm leading-relaxed text-gray-700">
+                                  {we.description}
+                                </p>
+                              )}
+                            </div>
+                          ))}
                         </div>
-                        {we.company && (
-                          <div className="mt-0.5 text-sm text-gray-500">
-                            {anonymizeCompany(we.company)}
-                          </div>
-                        )}
-                        {we.description && (
-                          <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                            {we.description}
-                          </p>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </section>
+                      </section>
+                    );
+                  })}
+                </>
               )}
 
               {certificates.length > 0 && (
