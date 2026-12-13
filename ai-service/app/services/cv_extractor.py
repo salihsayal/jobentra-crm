@@ -10,7 +10,7 @@ from google.genai import types
 from pypdf import PdfReader
 
 from app.config import GCP_LOCATION, GCP_PROJECT_ID, LLM_MODEL
-from app.models import ExtractionResult
+from app.models import CertificateExtractionResult, ExtractionResult
 
 log = logging.getLogger(__name__)
 
@@ -42,6 +42,27 @@ _SYSTEM_PROMPT = (
     "MUST NOT mention the company or institution name - the employer/institution belongs "
     "exclusively in the 'company' field. Keep at most 3 short sentences.\n"
     "- If a section does not exist in the CV, return an empty list.\n"
+    "- Do not invent information. Only use what is present in the text."
+)
+
+
+_CERTIFICATE_SYSTEM_PROMPT = (
+    "You are a document classification assistant for a recruitment CRM. "
+    "The provided text comes from a candidate's uploaded PDF document "
+    "(e.g. a certificate, diploma, training record, language certificate, "
+    "driver's license or some other document). The document may be written in "
+    "German or English. "
+    "Respond ONLY with a valid JSON object in the following shape: "
+    '{"title": "...", "type": "certificate", "issuer": "...", "issueDate": "...", '
+    '"description": "..."}. '
+    "Rules:\n"
+    '- type: "certificate" if the document is a certificate, qualification or '
+    'certification; otherwise "other".\n'
+    '- title: short, clean title of the document (e.g. "IHK-Abschluss Bürokaufmann", '
+    '"Führerschein Klasse B", "Sprachzertifikat B2"). Do not use the file name.\n'
+    "- issuer: the organization or authority that issued the document. Empty if not present.\n"
+    '- issueDate: free-form date (e.g. "03.2020", "2021"). Empty if not present.\n'
+    "- description: at most 2 short sentences summarizing what the document certifies.\n"
     "- Do not invent information. Only use what is present in the text."
 )
 
@@ -91,7 +112,7 @@ def extract_text(data: bytes, filename: str) -> str:
         raise ValueError(f"Unsupported file type: {filename}. Only PDF and TXT are supported.")
 
 
-def _parse_llm_json(raw: str) -> ExtractionResult:
+def _parse_llm_json(raw: str, model_cls):
     raw = raw.strip()
     if raw.startswith("```"):
         raw = re.sub(r"^```(?:json)?\s*", "", raw)
@@ -100,7 +121,7 @@ def _parse_llm_json(raw: str) -> ExtractionResult:
     if start == -1 or end == -1:
         raise ValueError("LLM response did not contain a JSON object")
     data = json.loads(raw[start:end + 1])
-    return ExtractionResult.model_validate(data)
+    return model_cls.model_validate(data)
 
 
 _VERTEX_MULTI_REGION_BASE_URLS = {
@@ -116,10 +137,7 @@ def _http_options_for_location(location: str) -> dict:
     return options
 
 
-def llm_extract(text: str) -> ExtractionResult:
-    if not GCP_PROJECT_ID:
-        raise ValueError("GCP_PROJECT_ID is not configured")
-
+def _generate_raw(text: str, system_prompt: str) -> str:
     client = genai.Client(
         vertexai=True,
         project=GCP_PROJECT_ID,
@@ -128,7 +146,7 @@ def llm_extract(text: str) -> ExtractionResult:
     )
 
     config = types.GenerateContentConfig(
-        system_instruction=_SYSTEM_PROMPT,
+        system_instruction=system_prompt,
         temperature=0,
         response_mime_type="application/json",
     )
@@ -147,7 +165,7 @@ def llm_extract(text: str) -> ExtractionResult:
                 config=config,
             )
             raw = response.text or ""
-            return _parse_llm_json(raw)
+            return raw
         except ValueError as e:
             last_error = e
             contents.append(
@@ -168,3 +186,17 @@ def llm_extract(text: str) -> ExtractionResult:
             log.warning("LLM call failed (attempt %d): %s", attempt + 1, e)
 
     raise ValueError(f"LLM extraction failed: {last_error}")
+
+
+def llm_extract(text: str) -> ExtractionResult:
+    if not GCP_PROJECT_ID:
+        raise ValueError("GCP_PROJECT_ID is not configured")
+    return _parse_llm_json(_generate_raw(text, _SYSTEM_PROMPT), ExtractionResult)
+
+
+def llm_extract_certificate(text: str) -> CertificateExtractionResult:
+    if not GCP_PROJECT_ID:
+        raise ValueError("GCP_PROJECT_ID is not configured")
+    return _parse_llm_json(
+        _generate_raw(text, _CERTIFICATE_SYSTEM_PROMPT), CertificateExtractionResult
+    )

@@ -34,6 +34,16 @@ const HISTORY_TYPE_OPTIONS = [
   { value: 'OTHER', label: 'Sonstiges (z.B. Arbeitssuche)' },
 ];
 
+const CERT_TYPES = {
+  CERTIFICATE: { label: 'Zertifikat', bg: 'rgba(5, 150, 105, 0.12)', color: 'var(--success)' },
+  OTHER: { label: 'Anderes', bg: 'rgba(148,163,184,0.14)', color: '#94a3b8' },
+};
+
+const CERT_TYPE_OPTIONS = [
+  { value: 'CERTIFICATE', label: 'Zertifikat' },
+  { value: 'OTHER', label: 'Anderes' },
+];
+
 function StatusBadge({ status }) {
   const s = STATUS_COLORS[status] || { bg: 'rgba(100,116,139,0.12)', text: '#94a3b8' };
   return (
@@ -153,6 +163,14 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
   const [editingWeForm, setEditingWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
   const [savingWe, setSavingWe] = useState(false);
 
+  const [certificates, setCertificates] = useState([]);
+  const [certsLoading, setCertsLoading] = useState(false);
+  const [showCertForm, setShowCertForm] = useState(false);
+  const [certForm, setCertForm] = useState({ title: '', type: 'CERTIFICATE', issuer: '', issueDate: '' });
+  const [editingCertId, setEditingCertId] = useState(null);
+  const [editingCertForm, setEditingCertForm] = useState({ title: '', type: 'CERTIFICATE', issuer: '', issueDate: '' });
+  const [savingCert, setSavingCert] = useState(false);
+
   const [hoverPreview, setHoverPreview] = useState(null);
   const [hoverTexts, setHoverTexts] = useState({});
   const hoverTimerRef = useRef(null);
@@ -196,6 +214,17 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
     setWeLoading(false);
   }, [candidateId]);
 
+  const fetchCertificates = useCallback(async () => {
+    setCertsLoading(true);
+    try {
+      const entries = await api.candidates.certificates.list(candidateId);
+      setCertificates(Array.isArray(entries) ? entries : []);
+    } catch (e) {
+      console.error('Failed to fetch certificates:', e);
+    }
+    setCertsLoading(false);
+  }, [candidateId]);
+
   useEffect(() => {
     const initial = { ...entity };
     const hasStructured = ['plz', 'city', 'street', 'streetNumber'].some(k => initial[k] != null && initial[k] !== '');
@@ -209,7 +238,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
     setFormData(initial);
     originalData.current = initial;
   }, [entity]);
-  useEffect(() => { fetchDocuments(); fetchTimeline(); fetchWorkExperience(); }, [fetchDocuments, fetchTimeline, fetchWorkExperience]);
+  useEffect(() => { fetchDocuments(); fetchTimeline(); fetchWorkExperience(); fetchCertificates(); }, [fetchDocuments, fetchTimeline, fetchWorkExperience, fetchCertificates]);
 
   useEffect(() => {
     const address = entity.location;
@@ -242,7 +271,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
     try {
       const savedDoc = await api.candidates.documents.upload(candidateId, file, category);
       fetchDocuments();
-      if (category === 'CV' && savedDoc && savedDoc.id) {
+      if ((category === 'CV' || category === 'CERTIFICATE') && savedDoc && savedDoc.id) {
         pollExtractionStatus(savedDoc.id);
       }
     } catch (e) {
@@ -260,12 +289,16 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
         const docsList = Array.isArray(docs) ? docs : [];
         const doc = docsList.find(d => d.id === documentId);
         if (doc && doc.extractionStatus === 'DONE') {
-          showToast('CV ausgewertet – Fähigkeiten und Werdegang aktualisiert.', 'success');
+          if (doc.category === 'CERTIFICATE') {
+            showToast('Dokument ausgewertet – Zertifikate & anderes aktualisiert.', 'success');
+          } else {
+            showToast('CV ausgewertet – Fähigkeiten und Werdegang aktualisiert.', 'success');
+          }
           await refreshCandidateAfterExtraction();
           return;
         }
         if (doc && doc.extractionStatus === 'FAILED') {
-          showToast('CV-Analyse fehlgeschlagen. Bitte Daten manuell pflegen.');
+          showToast('Analyse fehlgeschlagen. Bitte Daten manuell pflegen.');
           return;
         }
       } catch (e) {
@@ -282,6 +315,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
       originalData.current = { ...entity };
       setFormData({ ...entity });
       fetchWorkExperience();
+      fetchCertificates();
       if (onDataRefresh) onDataRefresh();
     } catch (e) {
       console.error('Failed to refresh candidate after extraction:', e);
@@ -341,6 +375,61 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
       fetchWorkExperience();
     } catch (e) {
       console.error('Failed to delete work experience:', e);
+      showToast('Löschen fehlgeschlagen: ' + e.message);
+    }
+  }
+
+  function openCertForm() {
+    setCertForm({ title: '', type: 'CERTIFICATE', issuer: '', issueDate: '' });
+    setShowCertForm(true);
+  }
+
+  async function handleCreateCertificate() {
+    if (!certForm.title.trim()) return;
+    setSavingCert(true);
+    try {
+      await api.candidates.certificates.create(candidateId, certForm);
+      setCertForm({ title: '', type: 'CERTIFICATE', issuer: '', issueDate: '' });
+      setShowCertForm(false);
+      fetchCertificates();
+    } catch (e) {
+      console.error('Failed to create certificate:', e);
+      showToast('Speichern fehlgeschlagen: ' + e.message);
+    }
+    setSavingCert(false);
+  }
+
+  function startEditingCert(entry) {
+    setEditingCertId(entry.id);
+    setEditingCertForm({
+      title: entry.title || '',
+      type: entry.entryType || 'CERTIFICATE',
+      issuer: entry.issuer || '',
+      issueDate: entry.issueDate || '',
+    });
+  }
+
+  async function handleUpdateCertificate() {
+    if (!editingCertForm.title.trim()) return;
+    setSavingCert(true);
+    try {
+      await api.candidates.certificates.update(candidateId, editingCertId, editingCertForm);
+      setEditingCertId(null);
+      fetchCertificates();
+    } catch (e) {
+      console.error('Failed to update certificate:', e);
+      showToast('Speichern fehlgeschlagen: ' + e.message);
+    }
+    setSavingCert(false);
+  }
+
+  async function handleDeleteCertificate(entryId) {
+    try {
+      await api.candidates.certificates.delete(candidateId, entryId);
+      if (editingCertId === entryId) setEditingCertId(null);
+      fetchCertificates();
+    } catch (e) {
+      console.error('Failed to delete certificate:', e);
       showToast('Löschen fehlgeschlagen: ' + e.message);
     }
   }
@@ -974,33 +1063,180 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
             )}
           </div>
           <div style={{ background: 'var(--bg-card)', border: '1px solid var(--card-border)', borderRadius: 12, padding: 24 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-              <FileText size={16} style={{ color: 'var(--accent)' }} />
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Zertifikate
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <FileText size={16} style={{ color: 'var(--accent)' }} />
+                <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Zertifikate &amp; anderes
+                </span>
+              </div>
+              {!showCertForm && (
+                <button
+                  onClick={openCertForm}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-app-accent text-white hover:bg-app-accent-hover transition-colors"
+                >
+                  <Plus size={13} /> Hinzufügen
+                </button>
+              )}
             </div>
-            {documents.filter(d => d.category === 'CERTIFICATE').length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                {documents.filter(d => d.category === 'CERTIFICATE').map((doc, i, arr) => (
-                  <div key={doc.id || i} style={{
-                    display: 'flex', alignItems: 'center', gap: 12,
-                    padding: '10px 14px',
-                    borderBottom: i < arr.length - 1 ? '1px solid var(--border)' : 'none',
+
+            {showCertForm && (
+              <div style={{ marginBottom: 16, padding: 14, background: 'var(--bg-input)', borderRadius: 8, border: '1px solid var(--border)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+                  <input type="text" placeholder="Titel (z.B. Führerschein Klasse B)" value={certForm.title}
+                    onChange={e => setCertForm(prev => ({ ...prev, title: e.target.value }))}
+                    style={WE_INPUT_STYLE} />
+                  <select value={certForm.type || 'CERTIFICATE'}
+                    onChange={e => setCertForm(prev => ({ ...prev, type: e.target.value }))}
+                    style={WE_INPUT_STYLE}>
+                    {CERT_TYPE_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <input type="text" placeholder="Ausgestellt von" value={certForm.issuer}
+                    onChange={e => setCertForm(prev => ({ ...prev, issuer: e.target.value }))}
+                    style={WE_INPUT_STYLE} />
+                  <input type="text" placeholder="Datum (z.B. 03.2020)" value={certForm.issueDate}
+                    onChange={e => setCertForm(prev => ({ ...prev, issueDate: e.target.value }))}
+                    style={WE_INPUT_STYLE} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                  <button onClick={() => setShowCertForm(false)}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border border-app-border text-app-text-muted hover:text-app-text-main hover:bg-app-bg-hover transition-colors">
+                    Abbrechen
+                  </button>
+                  <button onClick={handleCreateCertificate} disabled={savingCert || !certForm.title.trim()}
+                    style={{ opacity: savingCert || !certForm.title.trim() ? 0.5 : 1 }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-app-accent text-white hover:bg-app-accent-hover transition-colors">
+                    <Check size={13} /> Speichern
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {certsLoading ? (
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>Lade Zertifikate...</div>
+            ) : certificates.length === 0 && documents.filter(d => d.category === 'CERTIFICATE').length === 0 ? (
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>
+                <Award size={32} style={{ margin: '0 auto 12', opacity: 0.3 }} />
+                <div>Keine Zertifikate hinterlegt.</div>
+                <div style={{ fontSize: 12, marginTop: 4 }}>Lade Zertifikate im Vault-Tab hoch, um sie automatisch auszuwerten.</div>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {certificates.map((entry, i) => (
+                  <div key={entry.id || i} style={{
+                    background: 'var(--bg-input)', borderRadius: 8, padding: '12px 14px',
+                    border: editingCertId === entry.id ? '1px solid var(--accent)' : '1px solid var(--border)',
                   }}>
-                    <div style={{
-                      width: 32, height: 32, borderRadius: 8, flexShrink: 0,
-                      background: 'var(--accent-light)', display: 'flex',
-                      alignItems: 'center', justifyContent: 'center',
-                    }}>
-                      <FileText size={14} style={{ color: 'var(--accent)' }} />
-                    </div>
+                    {editingCertId === entry.id ? (
+                      <div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+                          <input type="text" placeholder="Titel" value={editingCertForm.title}
+                            onChange={e => setEditingCertForm(prev => ({ ...prev, title: e.target.value }))}
+                            style={WE_INPUT_STYLE} />
+                          <select value={editingCertForm.type || 'CERTIFICATE'}
+                            onChange={e => setEditingCertForm(prev => ({ ...prev, type: e.target.value }))}
+                            style={WE_INPUT_STYLE}>
+                            {CERT_TYPE_OPTIONS.map(opt => (
+                              <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                          <input type="text" placeholder="Ausgestellt von" value={editingCertForm.issuer}
+                            onChange={e => setEditingCertForm(prev => ({ ...prev, issuer: e.target.value }))}
+                            style={WE_INPUT_STYLE} />
+                          <input type="text" placeholder="Datum" value={editingCertForm.issueDate}
+                            onChange={e => setEditingCertForm(prev => ({ ...prev, issueDate: e.target.value }))}
+                            style={WE_INPUT_STYLE} />
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                          <button onClick={() => setEditingCertId(null)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium border border-app-border text-app-text-muted hover:text-app-text-main hover:bg-app-bg-hover transition-colors">
+                            Abbrechen
+                          </button>
+                          <button onClick={handleUpdateCertificate} disabled={savingCert || !editingCertForm.title.trim()}
+                            style={{ opacity: savingCert || !editingCertForm.title.trim() ? 0.5 : 1 }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-app-accent text-white hover:bg-app-accent-hover transition-colors">
+                            <Check size={13} /> Speichern
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-main)' }}>
+                            {entry.title || '-'}
+                            {(() => {
+                              const ct = CERT_TYPES[entry.entryType || 'OTHER'] || CERT_TYPES.OTHER;
+                              return (
+                                <span style={{
+                                  display: 'inline-block', marginLeft: 8, padding: '1px 8px', borderRadius: 999,
+                                  fontSize: 10, fontWeight: 600, background: ct.bg, color: ct.color,
+                                  verticalAlign: 'middle',
+                                }}>{ct.label}</span>
+                              );
+                            })()}
+                          </div>
+                          {(entry.issuer || entry.issueDate) && (
+                            <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
+                              {[entry.issuer, entry.issueDate].filter(Boolean).join(' · ')}
+                            </div>
+                          )}
+                          {entry.description && (
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 6, lineHeight: 1.5 }}>
+                              {entry.description}
+                            </div>
+                          )}
+                        </div>
+                        <div style={{ display: 'flex', gap: 2, flexShrink: 0, alignItems: 'center' }}>
+                          {entry.documentId && (
+                            <a
+                              href={api.candidates.documents.downloadUrl(candidateId, entry.documentId)}
+                              download
+                              style={{ color: 'var(--text-dim)', padding: 6, borderRadius: 6 }}
+                              className="hover:text-app-accent hover:bg-app-bg-hover transition-colors"
+                              title="Dokument herunterladen"
+                            >
+                              <Download size={14} />
+                            </a>
+                          )}
+                          <button
+                            onClick={() => startEditingCert(entry)}
+                            style={{ color: 'var(--text-dim)', padding: 6, borderRadius: 6 }}
+                            className="hover:text-app-accent hover:bg-app-bg-hover transition-colors"
+                            title="Bearbeiten"
+                          >
+                            <Pencil size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCertificate(entry.id)}
+                            style={{ color: 'var(--text-dim)', padding: 6, borderRadius: 6 }}
+                            className="hover:text-app-danger hover:bg-app-bg-hover transition-colors"
+                            title="L\u00f6schen"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {documents.filter(d => d.category === 'CERTIFICATE' && !certificates.some(c => c.documentId === d.id)).map((doc, i) => (
+                  <div key={doc.id || i} style={{
+                    background: 'var(--bg-input)', borderRadius: 8, padding: '12px 14px',
+                    border: '1px solid var(--border)',
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8,
+                  }}>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {doc.originalFilename || doc.filename}
                       </div>
                       <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>
-                        {formatDate(doc.createdAt)} &middot; {formatFileSize(doc.fileSize)}
+                        Wird ausgewertet...
                       </div>
                     </div>
                     <a
@@ -1014,12 +1250,6 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                     </a>
                   </div>
                 ))}
-              </div>
-            ) : (
-              <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>
-                <Award size={32} style={{ margin: '0 auto 12', opacity: 0.3 }} />
-                <div>Keine Zertifikate hinterlegt.</div>
-                <div style={{ fontSize: 12, marginTop: 4 }}>Lade Zertifikate im Vault-Tab hoch.</div>
               </div>
             )}
           </div>
@@ -1434,7 +1664,12 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
         <CandidateProfileModal
           candidate={entity}
           workExperiences={sortWorkExperience(workExperiences)}
-          certificates={documents.filter(d => d.category === 'CERTIFICATE')}
+          certificates={[
+            ...certificates,
+            ...documents
+              .filter(d => d.category === 'CERTIFICATE' && !certificates.some(c => c.documentId === d.id))
+              .map(d => ({ id: d.id, documentId: d.id, title: d.originalFilename || d.filename, entryType: 'OTHER' })),
+          ]}
           onClose={() => setShowProfile(false)}
         />
       )}

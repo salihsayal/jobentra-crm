@@ -1,8 +1,10 @@
 package com.jobentra.crm.service;
 
 import com.jobentra.crm.model.Candidate;
+import com.jobentra.crm.model.CandidateCertificate;
 import com.jobentra.crm.model.CandidateDocument;
 import com.jobentra.crm.model.CandidateWorkExperience;
+import com.jobentra.crm.repository.CandidateCertificateRepository;
 import com.jobentra.crm.repository.CandidateDocumentRepository;
 import com.jobentra.crm.repository.CandidateRepository;
 import com.jobentra.crm.repository.CandidateWorkExperienceRepository;
@@ -33,17 +35,20 @@ public class CvExtractionService {
     private final CandidateDocumentRepository documentRepository;
     private final CandidateRepository candidateRepository;
     private final CandidateWorkExperienceRepository workExperienceRepository;
+    private final CandidateCertificateRepository certificateRepository;
     private final AiServiceClient aiServiceClient;
     private final Path basePath;
 
     public CvExtractionService(CandidateDocumentRepository documentRepository,
                                CandidateRepository candidateRepository,
                                CandidateWorkExperienceRepository workExperienceRepository,
+                               CandidateCertificateRepository certificateRepository,
                                AiServiceClient aiServiceClient,
                                @Value("${candidate.files.path:/data/candidates}") String basePath) {
         this.documentRepository = documentRepository;
         this.candidateRepository = candidateRepository;
         this.workExperienceRepository = workExperienceRepository;
+        this.certificateRepository = certificateRepository;
         this.aiServiceClient = aiServiceClient;
         this.basePath = Paths.get(basePath);
     }
@@ -66,25 +71,18 @@ public class CvExtractionService {
             }
             byte[] fileBytes = Files.readAllBytes(filePath);
 
-            Map<String, Object> result = aiServiceClient.extractCv(
-                    fileBytes, doc.getOriginalFilename(), candidateId.toString());
-
-            List<String> skills = asStringList(result.get("skills"));
-            List<Map<String, Object>> history = asMapList(result.get("history"));
-            if (history.isEmpty()) {
-                history = asMapList(result.get("workExperience"));
+            if ("CERTIFICATE".equalsIgnoreCase(doc.getCategory())) {
+                processCertificateDocument(candidateId, doc, fileBytes);
+            } else if ("CV".equalsIgnoreCase(doc.getCategory())) {
+                processCvDocument(candidateId, doc, fileBytes);
+            } else {
+                doc.setExtractionStatus("NONE");
+                documentRepository.save(doc);
+                return;
             }
-
-            if (!skills.isEmpty()) {
-                mergeSkills(candidateId, skills);
-            }
-
-            int appended = appendWorkExperiences(candidateId, history);
 
             doc.setExtractionStatus("DONE");
             documentRepository.save(doc);
-            log.info("CV extraction done for candidate {}: {} skills merged, {} work experience entries appended",
-                    candidateId, skills.size(), appended);
         } catch (Exception e) {
             log.error("CV extraction failed for candidate {} document {}: {}",
                     candidateId, documentId, e.getMessage());
@@ -95,6 +93,63 @@ public class CvExtractionService {
                 log.error("Could not mark document {} as FAILED: {}", documentId, saveEx.getMessage());
             }
         }
+    }
+
+    private void processCvDocument(UUID candidateId, CandidateDocument doc, byte[] fileBytes) {
+        Map<String, Object> result = aiServiceClient.extractCv(
+                fileBytes, doc.getOriginalFilename(), candidateId.toString());
+
+        List<String> skills = asStringList(result.get("skills"));
+        List<Map<String, Object>> history = asMapList(result.get("history"));
+        if (history.isEmpty()) {
+            history = asMapList(result.get("workExperience"));
+        }
+
+        if (!skills.isEmpty()) {
+            mergeSkills(candidateId, skills);
+        }
+
+        int appended = appendWorkExperiences(candidateId, history);
+        log.info("CV extraction done for candidate {}: {} skills merged, {} history entries appended",
+                candidateId, skills.size(), appended);
+    }
+
+    private void processCertificateDocument(UUID candidateId, CandidateDocument doc, byte[] fileBytes) {
+        Map<String, Object> result = aiServiceClient.extractCertificate(
+                fileBytes, doc.getOriginalFilename(), candidateId.toString());
+
+        String title = asString(result.get("title"));
+        if (title.isBlank()) {
+            title = doc.getOriginalFilename() != null && !doc.getOriginalFilename().isBlank()
+                    ? doc.getOriginalFilename() : "Dokument";
+        }
+        String entryType = normalizeCertificateType(asString(result.get("type")));
+
+        CandidateCertificate certificate = certificateRepository.findByDocumentId(doc.getId())
+                .orElseGet(CandidateCertificate::new);
+        certificate.setCandidateId(candidateId);
+        certificate.setDocumentId(doc.getId());
+        certificate.setTitle(title);
+        certificate.setEntryType(entryType);
+        certificate.setIssuer(blankToNull(asString(result.get("issuer"))));
+        certificate.setIssueDate(blankToNull(asString(result.get("issueDate"))));
+        certificate.setDescription(blankToNull(asString(result.get("description"))));
+        certificateRepository.save(certificate);
+
+        log.info("Certificate extraction done for candidate {} document {}: title={} type={}",
+                candidateId, doc.getId(), title, entryType);
+    }
+
+    private static String normalizeCertificateType(String type) {
+        String upper = type.toUpperCase();
+        return switch (upper) {
+            case "CERTIFICATE", "OTHER" -> upper;
+            default -> "OTHER";
+        };
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value;
     }
 
     private void mergeSkills(UUID candidateId, List<String> newSkills) {

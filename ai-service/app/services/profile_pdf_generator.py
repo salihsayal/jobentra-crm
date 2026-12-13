@@ -154,6 +154,18 @@ def _build_skills_pills(skills):
     )
 
 
+def _build_certificate_items(certificates):
+    flowables = []
+    for cert in certificates:
+        text = cert.title or "Zertifikat"
+        if cert.issuer:
+            text += f" – {cert.issuer}"
+        if cert.issueDate:
+            text += f" ({cert.issueDate})"
+        flowables.append(Paragraph(text, CERT_STYLE, bulletText="•"))
+    return flowables
+
+
 def _build_work_experience_cards(entries):
     flowables = []
     for entry in entries:
@@ -234,9 +246,8 @@ def build_profile_pdf(data: ProfilePdfData) -> bytes:
             story.extend(_build_work_experience_cards(entries))
 
     if data.certificates:
-        story.append(Paragraph("ZERTIFIKATE", SECTION_STYLE))
-        for name in data.certificates:
-            story.append(Paragraph(name, CERT_STYLE, bulletText="•"))
+        story.append(Paragraph("ZERTIFIKATE & ANDERES", SECTION_STYLE))
+        story.extend(_build_certificate_items(data.certificates))
 
     def on_page(canvas, d):
         _draw_header(canvas, d, data)

@@ -84,4 +84,34 @@ public class AiServiceClient {
             throw new RuntimeException("AI service extraction failed: " + e.getMessage(), e);
         }
     }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> extractCertificate(byte[] fileBytes, String filename, String candidateId) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.MULTIPART_FORM_DATA);
+        headers.set("X-API-Key", apiKey);
+
+        ByteArrayResource fileResource = new ByteArrayResource(fileBytes) {
+            @Override
+            public String getFilename() {
+                return filename != null ? filename : "document.pdf";
+            }
+        };
+
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("file", fileResource);
+        body.add("candidate_id", candidateId != null ? candidateId : "");
+
+        HttpEntity<MultiValueMap<String, Object>> request = new HttpEntity<>(body, headers);
+        try {
+            ResponseEntity<Map> response = restTemplate.postForEntity(
+                    aiServiceUrl + "/extract-certificate",
+                    request,
+                    Map.class
+            );
+            return response.getBody();
+        } catch (RestClientException e) {
+            throw new RuntimeException("AI service certificate extraction failed: " + e.getMessage(), e);
+        }
+    }
 }

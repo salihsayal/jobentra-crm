@@ -67,7 +67,12 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
           endDate: we.endDate || '',
           description: we.description || '',
         })),
-        certificates: certificates.map(c => c.originalFilename || c.filename),
+        certificates: certificates.map(c => ({
+          title: c.title || c.originalFilename || c.filename || '',
+          type: (c.entryType || 'CERTIFICATE').toLowerCase(),
+          issuer: c.issuer || '',
+          issueDate: c.issueDate || '',
+        })),
       };
       const blob = await api.candidates.profilePdf(candidate.id, payload);
       const url = URL.createObjectURL(blob);
@@ -206,14 +211,24 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
 
               {certificates.length > 0 && (
                 <section className="px-8 pt-6">
-                  <SectionTitle>Zertifikate</SectionTitle>
-                  <ul className="list-disc space-y-1.5 pl-5">
+                  <SectionTitle>Zertifikate & anderes</SectionTitle>
+                  <div className="flex flex-col gap-2">
                     {certificates.map((cert, i) => (
-                      <li key={cert.id || i} className="text-sm text-gray-700">
-                        {cert.originalFilename || cert.filename}
-                      </li>
+                      <div
+                        key={cert.id || i}
+                        className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3 print:break-inside-avoid"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-semibold text-[#0E2A47]">
+                            {cert.title || '-'}
+                          </span>
+                          <span className="whitespace-nowrap text-xs text-gray-500">
+                            {[cert.issuer, cert.issueDate].filter(Boolean).join(' · ')}
+                          </span>
+                        </div>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </section>
               )}
 

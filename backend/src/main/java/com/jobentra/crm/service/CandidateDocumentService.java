@@ -72,7 +72,8 @@ public class CandidateDocumentService {
 
         CandidateDocument saved = documentRepository.save(doc);
 
-        if ("CV".equalsIgnoreCase(saved.getCategory())) {
+        if ("CV".equalsIgnoreCase(saved.getCategory())
+                || "CERTIFICATE".equalsIgnoreCase(saved.getCategory())) {
             saved.setExtractionStatus("PENDING");
             saved = documentRepository.save(saved);
             cvExtractionService.processDocument(candidateId, saved.getId());

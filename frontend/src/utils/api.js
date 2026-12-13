@@ -115,6 +115,12 @@ export const api = {
       update(candidateId, entryId, b) { return request(`/candidates/${candidateId}/work-experience/${entryId}`, { method: 'PUT', body: JSON.stringify(b) }); },
       delete(candidateId, entryId) { return request(`/candidates/${candidateId}/work-experience/${entryId}`, { method: 'DELETE' }); },
     },
+    certificates: {
+      list(candidateId) { return request(`/candidates/${candidateId}/certificates`); },
+      create(candidateId, b) { return request(`/candidates/${candidateId}/certificates`, { method: 'POST', body: JSON.stringify(b) }); },
+      update(candidateId, entryId, b) { return request(`/candidates/${candidateId}/certificates/${entryId}`, { method: 'PUT', body: JSON.stringify(b) }); },
+      delete(candidateId, entryId) { return request(`/candidates/${candidateId}/certificates/${entryId}`, { method: 'DELETE' }); },
+    },
     documents: {
       list(candidateId) { return request(`/candidates/${candidateId}/documents`); },
       upload(candidateId, file, category) {
