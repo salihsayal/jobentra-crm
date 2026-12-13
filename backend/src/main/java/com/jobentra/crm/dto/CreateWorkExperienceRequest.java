@@ -11,6 +11,8 @@ public class CreateWorkExperienceRequest {
 
     private String company;
 
+    private String sector;
+
     private String startDate;
 
     private String endDate;
@@ -25,6 +27,9 @@ public class CreateWorkExperienceRequest {
 
     public String getCompany() { return company; }
     public void setCompany(String company) { this.company = company; }
+
+    public String getSector() { return sector; }
+    public void setSector(String sector) { this.sector = sector; }
 
     public String getStartDate() { return startDate; }
     public void setStartDate(String startDate) { this.startDate = startDate; }

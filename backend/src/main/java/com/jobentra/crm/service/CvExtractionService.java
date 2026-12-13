@@ -185,6 +185,7 @@ public class CvExtractionService {
         for (Map<String, Object> entry : entries) {
             String jobTitle = asString(entry.get("jobTitle"));
             String company = asString(entry.get("company"));
+            String sector = asString(entry.get("sector"));
             String startDate = asString(entry.get("startDate"));
             String endDate = asString(entry.get("endDate"));
             String description = asString(entry.get("description"));
@@ -206,6 +207,7 @@ public class CvExtractionService {
             we.setJobTitle(jobTitle);
             we.setEntryType(entryType);
             we.setCompany(company.isBlank() ? null : company);
+            we.setSector(normalizeSector(sector));
             we.setStartDate(startDate.isBlank() ? null : startDate);
             we.setEndDate(endDate.isBlank() ? null : endDate);
             we.setDescription(description.isBlank() ? null : description);
@@ -221,6 +223,13 @@ public class CvExtractionService {
             case "WORK", "EDUCATION", "OTHER" -> upper;
             default -> "WORK";
         };
+    }
+
+    private static String normalizeSector(String sector) {
+        if (sector == null || sector.isBlank()) return null;
+        String trimmed = sector.trim();
+        if (trimmed.length() > 60) trimmed = trimmed.substring(0, 60);
+        return trimmed;
     }
 
     private static String asString(Object value) {

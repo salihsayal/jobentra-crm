@@ -158,9 +158,9 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
   const [workExperiences, setWorkExperiences] = useState([]);
   const [weLoading, setWeLoading] = useState(false);
   const [showWeForm, setShowWeForm] = useState(false);
-  const [weForm, setWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
+  const [weForm, setWeForm] = useState({ jobTitle: '', company: '', sector: '', startDate: '', endDate: '', description: '', type: 'WORK' });
   const [editingWeId, setEditingWeId] = useState(null);
-  const [editingWeForm, setEditingWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
+  const [editingWeForm, setEditingWeForm] = useState({ jobTitle: '', company: '', sector: '', startDate: '', endDate: '', description: '', type: 'WORK' });
   const [savingWe, setSavingWe] = useState(false);
 
   const [certificates, setCertificates] = useState([]);
@@ -328,7 +328,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
   }
 
   function openWeForm() {
-    setWeForm({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
+    setWeForm({ jobTitle: '', company: '', sector: '', startDate: '', endDate: '', description: '', type: 'WORK' });
     setShowWeForm(true);
   }
 
@@ -352,6 +352,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
     setEditingWeForm({
       jobTitle: entry.jobTitle || '',
       company: entry.company || '',
+      sector: entry.sector || '',
       startDate: entry.startDate || '',
       endDate: entry.endDate || '',
       description: entry.description || '',
@@ -934,15 +935,20 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                     onChange={e => setWeForm(prev => ({ ...prev, endDate: e.target.value }))}
                     style={WE_INPUT_STYLE} />
                 </div>
-                <select value={weForm.type || 'WORK'}
-                  onChange={e => setWeForm(prev => ({ ...prev, type: e.target.value }))}
-                  style={{ ...WE_INPUT_STYLE, width: '100%', marginBottom: 8 }}>
-                  {HISTORY_TYPE_OPTIONS.map(opt => (
-                    <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+                  <input type="text" placeholder="Branche (z.B. Gesundheitswesen) – für anonymisiertes Profil" value={weForm.sector}
+                    onChange={e => setWeForm(prev => ({ ...prev, sector: e.target.value }))}
+                    style={WE_INPUT_STYLE} />
+                  <select value={weForm.type || 'WORK'}
+                    onChange={e => setWeForm(prev => ({ ...prev, type: e.target.value }))}
+                    style={WE_INPUT_STYLE}>
+                    {HISTORY_TYPE_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <textarea placeholder="Aufgaben & Verantwortlichkeiten" value={weForm.description}
                   onChange={e => setWeForm(prev => ({ ...prev, description: e.target.value }))}
                   rows={3}
@@ -992,15 +998,20 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                             onChange={e => setEditingWeForm(prev => ({ ...prev, endDate: e.target.value }))}
                             style={WE_INPUT_STYLE} />
                         </div>
-                        <select value={editingWeForm.type || 'WORK'}
-                          onChange={e => setEditingWeForm(prev => ({ ...prev, type: e.target.value }))}
-                          style={{ ...WE_INPUT_STYLE, width: '100%', marginBottom: 8 }}>
-                          {HISTORY_TYPE_OPTIONS.map(opt => (
-                            <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
+                          <input type="text" placeholder="Branche (z.B. Gesundheitswesen) – für anonymisiertes Profil" value={editingWeForm.sector}
+                            onChange={e => setEditingWeForm(prev => ({ ...prev, sector: e.target.value }))}
+                            style={WE_INPUT_STYLE} />
+                          <select value={editingWeForm.type || 'WORK'}
+                            onChange={e => setEditingWeForm(prev => ({ ...prev, type: e.target.value }))}
+                            style={WE_INPUT_STYLE}>
+                            {HISTORY_TYPE_OPTIONS.map(opt => (
+                              <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                         <textarea placeholder="Aufgaben & Verantwortlichkeiten" value={editingWeForm.description}
                           onChange={e => setEditingWeForm(prev => ({ ...prev, description: e.target.value }))}
                           rows={3}

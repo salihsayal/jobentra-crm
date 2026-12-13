@@ -5,25 +5,6 @@ import { parseAddress } from '@/utils/format';
 import { api } from '@/utils/api';
 import { showToast } from '@/components/Toast';
 
-const GENERIC_COMPANIES = [
-  'Branchenführendes Unternehmen',
-  'IT-Dienstleister',
-  'Mittelständisches Industrieunternehmen',
-  'Internationaler Konzern',
-  'Innovatives Technologieunternehmen',
-  'Etabliertes Handelsunternehmen',
-];
-
-function anonymizeCompany(name) {
-  const s = String(name || '').trim();
-  if (!s) return '';
-  let hash = 0;
-  for (let i = 0; i < s.length; i++) {
-    hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
-  }
-  return GENERIC_COMPANIES[hash % GENERIC_COMPANIES.length];
-}
-
 function SectionTitle({ children }) {
   return (
     <h2 className="text-[#0E2A47] text-xs font-bold uppercase tracking-widest mb-3">
@@ -62,7 +43,7 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
         workExperience: workExperiences.map(we => ({
           type: (we.entryType || 'WORK').toLowerCase(),
           jobTitle: we.jobTitle || '',
-          company: anonymizeCompany(we.company),
+          company: (we.entryType || 'WORK') === 'WORK' ? (we.sector || '') : '',
           startDate: we.startDate || '',
           endDate: we.endDate || '',
           description: we.description || '',
@@ -70,7 +51,7 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
         certificates: certificates.map(c => ({
           title: c.title || c.originalFilename || c.filename || '',
           type: (c.entryType || 'CERTIFICATE').toLowerCase(),
-          issuer: c.issuer || '',
+          issuer: '',
           issueDate: c.issueDate || '',
         })),
       };
@@ -190,9 +171,9 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
                                   {we.startDate || '?'} – {we.endDate || 'heute'}
                                 </span>
                               </div>
-                              {we.company && (
+                              {(we.entryType || 'WORK') === 'WORK' && we.sector && (
                                 <div className="mt-0.5 text-sm text-gray-500">
-                                  {anonymizeCompany(we.company)}
+                                  {we.sector}
                                 </div>
                               )}
                               {we.description && (
@@ -222,9 +203,11 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
                           <span className="font-semibold text-[#0E2A47]">
                             {cert.title || '-'}
                           </span>
-                          <span className="whitespace-nowrap text-xs text-gray-500">
-                            {[cert.issuer, cert.issueDate].filter(Boolean).join(' · ')}
-                          </span>
+                          {cert.issueDate && (
+                            <span className="whitespace-nowrap text-xs text-gray-500">
+                              {cert.issueDate}
+                            </span>
+                          )}
                         </div>
                       </div>
                     ))}

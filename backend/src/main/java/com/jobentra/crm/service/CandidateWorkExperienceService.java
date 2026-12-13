@@ -36,6 +36,7 @@ public class CandidateWorkExperienceService {
         existing.setJobTitle(updated.getJobTitle());
         existing.setEntryType(updated.getEntryType());
         existing.setCompany(updated.getCompany());
+        existing.setSector(updated.getSector());
         existing.setStartDate(updated.getStartDate());
         existing.setEndDate(updated.getEndDate());
         existing.setDescription(updated.getDescription());

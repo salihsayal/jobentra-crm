@@ -15,6 +15,7 @@ class WorkExperienceItem(BaseModel):
     type: str = "work"
     jobTitle: str = ""
     company: str = ""
+    sector: str = ""
     startDate: str = ""
     endDate: str = ""
     description: str = ""

@@ -19,7 +19,7 @@ _SYSTEM_PROMPT = (
     "provided CV text. The CV may be written in German or English. "
     "Respond ONLY with a valid JSON object in the following shape: "
     '{"skills": ["skill1", "skill2", ...], "history": [{"type": "work", "jobTitle": "...", '
-    '"company": "...", "startDate": "...", "endDate": "...", "description": "..."}]}. '
+    '"company": "...", "sector": "...", "startDate": "...", "endDate": "...", "description": "..."}]}. '
     "Rules:\n"
     "- skills: technical skills, tools, programming languages, spoken languages, certifications. "
     "Return each skill as a short, clean label. Include at most 30 skills.\n"
@@ -37,6 +37,10 @@ _SYSTEM_PROMPT = (
     "(e.g. \"Registrierung und Arbeitssuche\").\n"
     "- company: for type \"work\" the employer, for type \"education\" the institution "
     "(school/university). Leave empty when not applicable.\n"
+    "- sector: ONLY for type \"work\": a short, generic category label of the employer's "
+    "industry in the CV's language, max 4 words (e.g. \"Krankenhaus\", \"Pflegedienst\", "
+    "\"Logistik\"). MUST NOT be the actual company name, a proper name or any other "
+    "identifying detail. Leave empty for education and other entries.\n"
     "- startDate and endDate are free-form (e.g. \"03.2020\", \"2021\", \"heute\").\n"
     "- description: short summary of the tasks performed or, for education, the subjects/focus. "
     "MUST NOT mention the company or institution name - the employer/institution belongs "

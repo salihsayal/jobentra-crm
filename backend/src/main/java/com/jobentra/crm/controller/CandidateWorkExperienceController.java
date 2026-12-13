@@ -41,6 +41,7 @@ public class CandidateWorkExperienceController {
                 entry.setEntryType(normalizeType(request.getType()));
             }
             entry.setCompany(request.getCompany());
+            entry.setSector(normalizeSector(request.getSector()));
             entry.setStartDate(request.getStartDate());
             entry.setEndDate(request.getEndDate());
             entry.setDescription(request.getDescription());
@@ -61,6 +62,7 @@ public class CandidateWorkExperienceController {
                 updated.setEntryType(normalizeType(request.getType()));
             }
             updated.setCompany(request.getCompany());
+            updated.setSector(normalizeSector(request.getSector()));
             updated.setStartDate(request.getStartDate());
             updated.setEndDate(request.getEndDate());
             updated.setDescription(request.getDescription());
@@ -86,5 +88,12 @@ public class CandidateWorkExperienceController {
             case "WORK", "EDUCATION", "OTHER" -> upper;
             default -> "WORK";
         };
+    }
+
+    private String normalizeSector(String sector) {
+        if (sector == null || sector.isBlank()) return null;
+        String trimmed = sector.trim();
+        if (trimmed.length() > 60) trimmed = trimmed.substring(0, 60);
+        return trimmed;
     }
 }

@@ -62,6 +62,7 @@ class CandidateWorkExperienceControllerTest {
         String body = objectMapper.writeValueAsString(Map.of(
                 "jobTitle", "Software Engineer",
                 "company", "Acme GmbH",
+                "sector", "IT",
                 "startDate", "03.2020",
                 "endDate", "12.2023",
                 "description", "Developed backend services."
@@ -72,7 +73,8 @@ class CandidateWorkExperienceControllerTest {
                         .content(body))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.jobTitle").value("Software Engineer"))
-                .andExpect(jsonPath("$.company").value("Acme GmbH"));
+                .andExpect(jsonPath("$.company").value("Acme GmbH"))
+                .andExpect(jsonPath("$.sector").value("IT"));
     }
 
     @Test
@@ -148,6 +150,7 @@ class CandidateWorkExperienceControllerTest {
         entry.setCandidateId(candidateId);
         entry.setJobTitle("Software Engineer");
         entry.setCompany("Acme GmbH");
+        entry.setSector("IT");
         entry.setStartDate("03.2020");
         entry.setEndDate("12.2023");
         entry.setDescription("Developed backend services.");
