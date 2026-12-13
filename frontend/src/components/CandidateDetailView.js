@@ -268,6 +268,11 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
   }, [entity.location]);
 
   async function handleUpload(file, category) {
+    const MAX_UPLOAD_MB = 50;
+    if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
+      showToast(`Datei zu groß: max. ${MAX_UPLOAD_MB} MB erlaubt (${(file.size / 1024 / 1024).toFixed(1)} MB).`);
+      return;
+    }
     try {
       const savedDoc = await api.candidates.documents.upload(candidateId, file, category);
       fetchDocuments();

@@ -42,7 +42,13 @@ export default async function handler(req, res) {
       return;
     }
     if (!text) {
-      res.status(backendResponse.status || 502).end();
+      if (backendResponse.ok) {
+        res.status(backendResponse.status).json({});
+      } else {
+        res.status(502).json({
+          error: `Backend antwortete mit Status ${backendResponse.status} ohne Inhalt. Möglicherweise ist die Datei zu groß.`,
+        });
+      }
       return;
     }
     try {

@@ -133,7 +133,18 @@ export const api = {
           body: formData,
         }).then(async (res) => {
           if (res.status === 204) return null;
-          const data = await res.json();
+          const text = await res.text();
+          if (!text) {
+            if (res.ok) return null;
+            throw new Error(`Server antwortete ohne Inhalt (Status ${res.status}). Möglicherweise ist die Datei zu groß.`);
+          }
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch (e) {
+            if (!res.ok) throw new Error(`Serverfehler (Status ${res.status})`);
+            throw new Error('Ungültige Antwort des Servers.');
+          }
           if (!res.ok) throw new Error(data.error || `Failed: ${res.status}`);
           return data;
         });
