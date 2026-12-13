@@ -70,13 +70,16 @@ public class CvExtractionService {
                     fileBytes, doc.getOriginalFilename(), candidateId.toString());
 
             List<String> skills = asStringList(result.get("skills"));
-            List<Map<String, Object>> workExperience = asMapList(result.get("workExperience"));
+            List<Map<String, Object>> history = asMapList(result.get("history"));
+            if (history.isEmpty()) {
+                history = asMapList(result.get("workExperience"));
+            }
 
             if (!skills.isEmpty()) {
                 mergeSkills(candidateId, skills);
             }
 
-            int appended = appendWorkExperiences(candidateId, workExperience);
+            int appended = appendWorkExperiences(candidateId, history);
 
             doc.setExtractionStatus("DONE");
             documentRepository.save(doc);
@@ -130,11 +133,13 @@ public class CvExtractionService {
             String startDate = asString(entry.get("startDate"));
             String endDate = asString(entry.get("endDate"));
             String description = asString(entry.get("description"));
+            String entryType = normalizeType(asString(entry.get("type")));
 
             if (jobTitle.isBlank()) continue;
 
             boolean duplicate = existing.stream().anyMatch(e ->
                     jobTitle.equalsIgnoreCase(e.getJobTitle())
+                            && entryType.equalsIgnoreCase(e.getEntryType())
                             && (company == null || company.isBlank() || company.equalsIgnoreCase(
                                     e.getCompany() == null ? "" : e.getCompany()))
                             && (startDate == null || startDate.isBlank() || startDate.equalsIgnoreCase(
@@ -144,6 +149,7 @@ public class CvExtractionService {
             CandidateWorkExperience we = new CandidateWorkExperience();
             we.setCandidateId(candidateId);
             we.setJobTitle(jobTitle);
+            we.setEntryType(entryType);
             we.setCompany(company.isBlank() ? null : company);
             we.setStartDate(startDate.isBlank() ? null : startDate);
             we.setEndDate(endDate.isBlank() ? null : endDate);
@@ -152,6 +158,14 @@ public class CvExtractionService {
             appended++;
         }
         return appended;
+    }
+
+    private static String normalizeType(String type) {
+        String upper = type.toUpperCase();
+        return switch (upper) {
+            case "WORK", "EDUCATION", "OTHER" -> upper;
+            default -> "WORK";
+        };
     }
 
     private static String asString(Object value) {

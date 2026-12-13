@@ -22,6 +22,18 @@ const TIMELINE_ICONS = {
   STATUS_CHANGE: { color: 'rgba(34,211,238,0.15)', iconColor: 'var(--chart-7)', icon: Clock, label: 'Status' },
 };
 
+const HISTORY_TYPES = {
+  WORK: { label: 'Berufserfahrung', bg: 'rgba(129,140,248,0.12)', color: '#818cf8' },
+  EDUCATION: { label: 'Ausbildung / Studium', bg: 'rgba(34,211,238,0.12)', color: '#22d3ee' },
+  OTHER: { label: 'Sonstiges', bg: 'rgba(148,163,184,0.14)', color: '#94a3b8' },
+};
+
+const HISTORY_TYPE_OPTIONS = [
+  { value: 'WORK', label: 'Berufserfahrung' },
+  { value: 'EDUCATION', label: 'Ausbildung / Studium' },
+  { value: 'OTHER', label: 'Sonstiges (z.B. Arbeitssuche)' },
+];
+
 function StatusBadge({ status }) {
   const s = STATUS_COLORS[status] || { bg: 'rgba(100,116,139,0.12)', text: '#94a3b8' };
   return (
@@ -136,9 +148,9 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
   const [workExperiences, setWorkExperiences] = useState([]);
   const [weLoading, setWeLoading] = useState(false);
   const [showWeForm, setShowWeForm] = useState(false);
-  const [weForm, setWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '' });
+  const [weForm, setWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
   const [editingWeId, setEditingWeId] = useState(null);
-  const [editingWeForm, setEditingWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '' });
+  const [editingWeForm, setEditingWeForm] = useState({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
   const [savingWe, setSavingWe] = useState(false);
 
   const [hoverPreview, setHoverPreview] = useState(null);
@@ -248,7 +260,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
         const docsList = Array.isArray(docs) ? docs : [];
         const doc = docsList.find(d => d.id === documentId);
         if (doc && doc.extractionStatus === 'DONE') {
-          showToast('CV ausgewertet – Fähigkeiten und Arbeitserfahrung aktualisiert.', 'success');
+          showToast('CV ausgewertet – Fähigkeiten und Werdegang aktualisiert.', 'success');
           await refreshCandidateAfterExtraction();
           return;
         }
@@ -277,7 +289,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
   }
 
   function openWeForm() {
-    setWeForm({ jobTitle: '', company: '', startDate: '', endDate: '', description: '' });
+    setWeForm({ jobTitle: '', company: '', startDate: '', endDate: '', description: '', type: 'WORK' });
     setShowWeForm(true);
   }
 
@@ -304,6 +316,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
       startDate: entry.startDate || '',
       endDate: entry.endDate || '',
       description: entry.description || '',
+      type: entry.entryType || 'WORK',
     });
   }
 
@@ -793,7 +806,7 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Briefcase size={16} style={{ color: 'var(--accent)' }} />
                 <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-dim)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Arbeitserfahrung
+                  Werdegang
                 </span>
               </div>
               {!showWeForm && (
@@ -822,6 +835,15 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                     onChange={e => setWeForm(prev => ({ ...prev, endDate: e.target.value }))}
                     style={WE_INPUT_STYLE} />
                 </div>
+                <select value={weForm.type || 'WORK'}
+                  onChange={e => setWeForm(prev => ({ ...prev, type: e.target.value }))}
+                  style={{ ...WE_INPUT_STYLE, width: '100%', marginBottom: 8 }}>
+                  {HISTORY_TYPE_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
                 <textarea placeholder="Aufgaben & Verantwortlichkeiten" value={weForm.description}
                   onChange={e => setWeForm(prev => ({ ...prev, description: e.target.value }))}
                   rows={3}
@@ -841,12 +863,12 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
             )}
 
             {weLoading ? (
-              <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>Lade Arbeitserfahrung...</div>
+              <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>Lade Werdegang...</div>
             ) : workExperiences.length === 0 ? (
               <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-dim)', fontSize: 13 }}>
                 <Briefcase size={32} style={{ margin: '0 auto 12', opacity: 0.3 }} />
-                <div>Keine Arbeitserfahrung hinterlegt.</div>
-                <div style={{ fontSize: 12, marginTop: 4 }}>Lade einen CV im Vault-Tab hoch, um diese automatisch auszufüllen.</div>
+                <div>Kein Werdegang hinterlegt.</div>
+                <div style={{ fontSize: 12, marginTop: 4 }}>Lade einen CV im Vault-Tab hoch, um Berufserfahrung, Ausbildung und weitere Stationen automatisch auszufüllen.</div>
               </div>
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -871,6 +893,15 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                             onChange={e => setEditingWeForm(prev => ({ ...prev, endDate: e.target.value }))}
                             style={WE_INPUT_STYLE} />
                         </div>
+                        <select value={editingWeForm.type || 'WORK'}
+                          onChange={e => setEditingWeForm(prev => ({ ...prev, type: e.target.value }))}
+                          style={{ ...WE_INPUT_STYLE, width: '100%', marginBottom: 8 }}>
+                          {HISTORY_TYPE_OPTIONS.map(opt => (
+                            <option key={opt.value} value={opt.value} style={{ background: 'var(--bg-card)', color: 'var(--text-main)' }}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
                         <textarea placeholder="Aufgaben & Verantwortlichkeiten" value={editingWeForm.description}
                           onChange={e => setEditingWeForm(prev => ({ ...prev, description: e.target.value }))}
                           rows={3}
@@ -894,6 +925,16 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-main)' }}>
                               {entry.jobTitle || '-'}
                               {entry.company && <span style={{ fontWeight: 500, color: 'var(--text-muted)' }}> &middot; {entry.company}</span>}
+                              {(() => {
+                                const ht = HISTORY_TYPES[entry.entryType || 'WORK'] || HISTORY_TYPES.WORK;
+                                return (
+                                  <span style={{
+                                    display: 'inline-block', marginLeft: 8, padding: '1px 8px', borderRadius: 999,
+                                    fontSize: 10, fontWeight: 600, background: ht.bg, color: ht.color,
+                                    verticalAlign: 'middle',
+                                  }}>{ht.label}</span>
+                                );
+                              })()}
                             </div>
                             {(entry.startDate || entry.endDate) && (
                               <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>

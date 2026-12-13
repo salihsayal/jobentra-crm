@@ -7,6 +7,8 @@ public class CreateWorkExperienceRequest {
     @NotBlank
     private String jobTitle;
 
+    private String type;
+
     private String company;
 
     private String startDate;
@@ -17,6 +19,9 @@ public class CreateWorkExperienceRequest {
 
     public String getJobTitle() { return jobTitle; }
     public void setJobTitle(String jobTitle) { this.jobTitle = jobTitle; }
+
+    public String getType() { return type; }
+    public void setType(String type) { this.type = type; }
 
     public String getCompany() { return company; }
     public void setCompany(String company) { this.company = company; }

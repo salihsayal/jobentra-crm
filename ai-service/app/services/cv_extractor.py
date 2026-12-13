@@ -18,16 +18,29 @@ _SYSTEM_PROMPT = (
     "You are a CV (Lebenslauf) parsing assistant. Extract structured information from the "
     "provided CV text. The CV may be written in German or English. "
     "Respond ONLY with a valid JSON object in the following shape: "
-    '{"skills": ["skill1", "skill2", ...], "workExperience": [{"jobTitle": "...", '
+    '{"skills": ["skill1", "skill2", ...], "history": [{"type": "work", "jobTitle": "...", '
     '"company": "...", "startDate": "...", "endDate": "...", "description": "..."}]}. '
     "Rules:\n"
     "- skills: technical skills, tools, programming languages, spoken languages, certifications. "
     "Return each skill as a short, clean label. Include at most 30 skills.\n"
-    "- workExperience: one entry per position. jobTitle is the role, company the employer. "
-    "startDate and endDate are free-form (e.g. \"03.2020\", \"2021\", \"heute\"). "
-    "description: ONLY the responsibilities and tasks performed in this position. "
-    "MUST NOT mention the company name or employer - the employer belongs exclusively "
-    "in the 'company' field. Keep at most 3 short sentences.\n"
+    "- history: ONE entry for EVERY station in the CV, in the exact order they appear "
+    "(usually newest first). This includes ALL sections of the CV - do NOT skip any station:\n"
+    "  * jobs and positions -> \"type\": \"work\"\n"
+    "  * education: school, apprenticeship, vocational training, Bachelor/Master studies, "
+    "university -> \"type\": \"education\"\n"
+    "  * other phases such as job search / registration, unemployment, parental leave, "
+    "military or civilian service -> \"type\": \"other\"\n"
+    "  Never merge multiple stations into one entry and never leave out education or "
+    "other phases just because they are not jobs. Include at most 30 entries.\n"
+    "- jobTitle: for type \"work\" the role, for type \"education\" the degree/course/school "
+    "(e.g. \"Bachelor Pflegefachfrau/-mann\"), for type \"other\" a short label "
+    "(e.g. \"Registrierung und Arbeitssuche\").\n"
+    "- company: for type \"work\" the employer, for type \"education\" the institution "
+    "(school/university). Leave empty when not applicable.\n"
+    "- startDate and endDate are free-form (e.g. \"03.2020\", \"2021\", \"heute\").\n"
+    "- description: short summary of the tasks performed or, for education, the subjects/focus. "
+    "MUST NOT mention the company or institution name - the employer/institution belongs "
+    "exclusively in the 'company' field. Keep at most 3 short sentences.\n"
     "- If a section does not exist in the CV, return an empty list.\n"
     "- Do not invent information. Only use what is present in the text."
 )
@@ -90,6 +103,19 @@ def _parse_llm_json(raw: str) -> ExtractionResult:
     return ExtractionResult.model_validate(data)
 
 
+_VERTEX_MULTI_REGION_BASE_URLS = {
+    "eu": "https://aiplatform.eu.rep.googleapis.com",
+}
+
+
+def _http_options_for_location(location: str) -> dict:
+    options = {"timeout": 120_000}
+    base_url = _VERTEX_MULTI_REGION_BASE_URLS.get((location or "").strip().lower())
+    if base_url:
+        options["base_url"] = base_url
+    return options
+
+
 def llm_extract(text: str) -> ExtractionResult:
     if not GCP_PROJECT_ID:
         raise ValueError("GCP_PROJECT_ID is not configured")
@@ -98,7 +124,7 @@ def llm_extract(text: str) -> ExtractionResult:
         vertexai=True,
         project=GCP_PROJECT_ID,
         location=GCP_LOCATION,
-        http_options={"timeout": 120_000},
+        http_options=_http_options_for_location(GCP_LOCATION),
     )
 
     config = types.GenerateContentConfig(
