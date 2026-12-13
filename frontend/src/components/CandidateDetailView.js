@@ -641,6 +641,11 @@ export default function CandidateDetailView({ entity, onBack, onEntityUpdate, on
                 <h2 style={{ fontSize: 22, fontWeight: 700, color: 'var(--text-main)', margin: 0 }}>
                   {fullName}
                 </h2>
+                {entity.refNumber != null && (
+                  <span style={{ display: 'inline-block', padding: '3px 12px', borderRadius: 999, fontSize: 12, fontWeight: 600, background: 'rgba(100,116,139,0.12)', color: '#94a3b8', letterSpacing: '0.02em' }}>
+                    Ref #{entity.refNumber}
+                  </span>
+                )}
                 <StatusBadge status={formData.status || entity.status} />
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 6, flexWrap: 'wrap' }}>

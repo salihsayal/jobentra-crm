@@ -51,6 +51,9 @@ public class Candidate {
 
     private String job;
 
+    @Column(name = "ref_number")
+    private Integer refNumber;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -117,6 +120,9 @@ public class Candidate {
 
     public String getJob() { return job; }
     public void setJob(String job) { this.job = job; }
+
+    public Integer getRefNumber() { return refNumber; }
+    public void setRefNumber(Integer refNumber) { this.refNumber = refNumber; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public LocalDateTime getUpdatedAt() { return updatedAt; }

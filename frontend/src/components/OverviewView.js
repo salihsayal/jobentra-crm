@@ -22,6 +22,7 @@ const LABELS = { customers: { title: 'Kunden', article: 'Neuen', entityType: 'cu
 const TABLE_COLUMNS = {
   customers: [{ key: 'companyName', label: 'Unternehmen' },{ key: 'contactPerson', label: 'Ansprechpartner' },{ key: 'email', label: 'Email' },{ key: 'industry', label: 'Branche' },{ key: 'status', label: 'Status', render: v => <StatusBadge status={v} /> }],
   candidates: [
+    { key: 'refNumber', label: 'Ref', render: (v) => v != null ? `#${v}` : '-' },
     { key: 'firstName', label: 'Name & Beruf', render: (v, row) => (
       <div>
         <div style={{ fontWeight: 600 }}>{row.firstName} {row.lastName}</div>

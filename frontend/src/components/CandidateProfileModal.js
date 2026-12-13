@@ -33,7 +33,7 @@ function SectionTitle({ children }) {
 }
 
 export default function CandidateProfileModal({ candidate, workExperiences, certificates, onClose }) {
-  const [refNumber] = useState(() => 50 + Math.floor(Math.random() * 101));
+  const refNumber = candidate.refNumber;
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -52,10 +52,10 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
   async function handleExportPdf() {
     setExporting(true);
     try {
-      const fileName = `Kandidaten-Profil-${refNumber}.pdf`;
+      const fileName = refNumber != null ? `Kandidaten-Profil-${refNumber}.pdf` : 'Kandidaten-Profil.pdf';
       const payload = {
         fileName,
-        refNumber,
+        refNumber: refNumber || 0,
         city,
         job,
         skills,
@@ -135,7 +135,7 @@ export default function CandidateProfileModal({ candidate, workExperiences, cert
                   className="h-24 w-auto"
                 />
                 <div className="rounded-lg bg-[#0E2A47] px-4 py-2 text-sm font-semibold text-white">
-                  Ref: #{refNumber}{city ? ` | Standort: ${city}` : ''}
+                  {refNumber != null ? `Ref: #${refNumber}` : 'Ref: –'}{city ? ` | Standort: ${city}` : ''}
                 </div>
               </div>
 

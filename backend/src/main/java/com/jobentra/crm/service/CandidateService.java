@@ -14,6 +14,8 @@ import java.util.UUID;
 @Service
 public class CandidateService {
 
+    public static final int REF_NUMBER_START = 100;
+
     private final CandidateRepository candidateRepository;
 
     public CandidateService(CandidateRepository candidateRepository) {
@@ -33,7 +35,15 @@ public class CandidateService {
         if (candidateRepository.findByEmail(candidate.getEmail()).isPresent()) {
             throw new RuntimeException("Email already exists: " + candidate.getEmail());
         }
-        return candidateRepository.save(candidate);
+        if (candidate.getRefNumber() == null) {
+            candidate.setRefNumber(nextRefNumber());
+        }
+        try {
+            return candidateRepository.save(candidate);
+        } catch (DataIntegrityViolationException e) {
+            candidate.setRefNumber(nextRefNumber());
+            return candidateRepository.save(candidate);
+        }
     }
 
     public Candidate updateCandidate(UUID id, Candidate updated) {
@@ -95,5 +105,11 @@ public class CandidateService {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private int nextRefNumber() {
+        Integer max = candidateRepository.findMaxRefNumber();
+        int base = max == null ? REF_NUMBER_START - 1 : max;
+        return Math.max(REF_NUMBER_START, base + 1);
     }
 }

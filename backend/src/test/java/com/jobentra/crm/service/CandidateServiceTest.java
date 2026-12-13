@@ -129,6 +129,40 @@ class CandidateServiceTest {
     }
 
     @Test
+    void createCandidate_shouldAssignRefNumberStartingAt100_whenTableEmpty() {
+        when(candidateRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
+        when(candidateRepository.findMaxRefNumber()).thenReturn(0);
+        when(candidateRepository.save(candidate)).thenReturn(candidate);
+
+        Candidate result = candidateService.createCandidate(candidate);
+
+        assertThat(result.getRefNumber()).isEqualTo(100);
+    }
+
+    @Test
+    void createCandidate_shouldAssignNextRefNumber() {
+        when(candidateRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
+        when(candidateRepository.findMaxRefNumber()).thenReturn(150);
+        when(candidateRepository.save(candidate)).thenReturn(candidate);
+
+        Candidate result = candidateService.createCandidate(candidate);
+
+        assertThat(result.getRefNumber()).isEqualTo(151);
+    }
+
+    @Test
+    void createCandidate_shouldKeepProvidedRefNumber() {
+        candidate.setRefNumber(42);
+        when(candidateRepository.findByEmail("alice@example.com")).thenReturn(Optional.empty());
+        when(candidateRepository.save(candidate)).thenReturn(candidate);
+
+        Candidate result = candidateService.createCandidate(candidate);
+
+        assertThat(result.getRefNumber()).isEqualTo(42);
+        verify(candidateRepository, never()).findMaxRefNumber();
+    }
+
+    @Test
     void updateCandidate_shouldUpdate_whenFound() {
         Candidate updated = new Candidate();
         updated.setFirstName("Alice Updated");
